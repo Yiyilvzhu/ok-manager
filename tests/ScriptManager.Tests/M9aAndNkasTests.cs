@@ -61,6 +61,12 @@ public sealed class M9aAndNkasTests : IDisposable
         Assert.Equal("m9a.exe", queued.Executable);
         Assert.Equal("--autostart --quit-after-run", queued.Arguments);
         Assert.Null(queued.CompletionLogPattern);
+
+        // M9A runs against the emulator instance selected on the project card (e.g. MuMu #0); without
+        // supportsEmulator the card had no emulator instances to check.
+        Assert.True(m9a.SupportsDesktop);
+        Assert.True(m9a.SupportsEmulator);
+        Assert.False(m9a.DesktopTargetEnabledByDefault);
     }
 
     [Fact]
