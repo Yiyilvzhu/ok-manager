@@ -232,11 +232,30 @@ public class GameProcessTreeTests
         });
         var reported = new List<IReadOnlyList<JobProcessInfo>>();
 
-        var left = await job.WaitForScriptProcessesExitAsync(new GameProcessTracker(null), reported.Add, CancellationToken.None)
-            .WaitAsync(TimeSpan.FromSeconds(5));
+        var left = await job.WaitForScriptProcessesExitAsync(new GameProcessTracker(null), reported.Add,
+            CancellationToken.None, m9aProcessId: 26092).WaitAsync(TimeSpan.FromSeconds(5));
 
         Assert.Equal(new[] { 5716, 7908 }, left.Select(p => p.Id).OrderBy(id => id));
         Assert.Empty(reported);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(1)]
+    public async Task Wait_keeps_unrelated_console_hosts_and_real_workers(int? m9aRoot)
+    {
+        var job = new FakeJob(new[]
+        {
+            P(2, 1, "MuMuManager.exe"), P(3, 2, "conhost.exe"),
+            P(4, 1, "worker.exe"), P(5, 4, "conhost.exe"), P(6, 4, "MuMuManager.exe")
+        }, Array.Empty<JobProcessInfo>());
+        var reported = new List<IReadOnlyList<JobProcessInfo>>();
+        var left = await job.WaitForScriptProcessesExitAsync(new GameProcessTracker(null), reported.Add,
+            CancellationToken.None, m9aRoot).WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.Empty(left);
+        Assert.Equal(m9aRoot.HasValue ? new[] { 4, 5, 6 } : new[] { 2, 3, 4, 5, 6 },
+            Assert.Single(reported).Select(p => p.Id));
     }
 
     [Theory]
@@ -247,8 +266,8 @@ public class GameProcessTreeTests
     [InlineData(@"C:\Program Files\Tencent\WeType\MetasequoiaImeServer.exe", true)]
     [InlineData(@"C:\Program Files\Tencent\WeType\MetasequoiaImeWatchdog.exe", true)]
     [InlineData(@"C:\Windows\System32\ctfmon.exe", true)]
-    [InlineData(@"C:\Program Files\Netease\MuMuPlayer-12.0\nx_main\MuMuManager.exe", true)]
-    [InlineData(@"C:\Windows\System32\conhost.exe", true)]
+    [InlineData(@"C:\Program Files\Netease\MuMuPlayer-12.0\nx_main\MuMuManager.exe", false)]
+    [InlineData(@"C:\Windows\System32\conhost.exe", false)]
     [InlineData(@"C:\a\python.exe", false)]
     [InlineData(null, false)]
     public void Background_services_are_recognized_by_name(string? path, bool expected)
