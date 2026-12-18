@@ -151,6 +151,7 @@ public static class BackgroundServiceProcesses
         "adb.exe",             // Android platform-tools, adbutils, LDPlayer
         "nox_adb.exe",         // Nox
         "HD-Adb.exe",          // BlueStacks
+        "MuMuManager.exe",     // MuMu Player CLI helper, spawned by MaaFramework scripts such as M9A
         "SogouCloud.exe",      // Sogou Pinyin IME cloud helper
         "SGTool.exe",          // Sogou Pinyin IME tool
         "SGPicFaceTip.exe",    // Sogou Pinyin IME tip
@@ -174,6 +175,7 @@ public static class BackgroundServiceProcesses
         "steamwebhelper.exe",  // Steam Chromium helper
         "steamservice.exe",    // Steam client service
         "GameOverlayUI.exe",   // Steam in-game overlay
+        "conhost.exe",         // Console host of console helpers scripts start inside the job (e.g. MuMuManager.exe)
     };
 
     public static bool IsBackgroundService(string? executablePath)

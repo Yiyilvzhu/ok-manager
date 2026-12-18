@@ -220,6 +220,25 @@ public class GameProcessTreeTests
         Assert.Empty(reported);
     }
 
+    [Fact]
+    public async Task Wait_does_not_wait_for_mumu_manager_and_its_conhost_left_by_m9a()
+    {
+        // M9A (MaaFramework) runs MuMuManager.exe to enumerate the MuMu instances. After m9a.exe
+        // exits, the CLI helper and its console host can still be alive inside the Job Object.
+        var job = new FakeJob(new[]
+        {
+            P(7908, 26092, @"C:\Program Files\Netease\MuMuPlayer-12.0\nx_main\MuMuManager.exe"),
+            P(5716, 7908, @"C:\Windows\System32\conhost.exe"),
+        });
+        var reported = new List<IReadOnlyList<JobProcessInfo>>();
+
+        var left = await job.WaitForScriptProcessesExitAsync(new GameProcessTracker(null), reported.Add, CancellationToken.None)
+            .WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.Equal(new[] { 5716, 7908 }, left.Select(p => p.Id).OrderBy(id => id));
+        Assert.Empty(reported);
+    }
+
     [Theory]
     [InlineData(@"C:\platform-tools\adb.exe", true)]
     [InlineData(@"D:\Nox\bin\nox_adb.exe", true)]
@@ -228,6 +247,8 @@ public class GameProcessTreeTests
     [InlineData(@"C:\Program Files\Tencent\WeType\MetasequoiaImeServer.exe", true)]
     [InlineData(@"C:\Program Files\Tencent\WeType\MetasequoiaImeWatchdog.exe", true)]
     [InlineData(@"C:\Windows\System32\ctfmon.exe", true)]
+    [InlineData(@"C:\Program Files\Netease\MuMuPlayer-12.0\nx_main\MuMuManager.exe", true)]
+    [InlineData(@"C:\Windows\System32\conhost.exe", true)]
     [InlineData(@"C:\a\python.exe", false)]
     [InlineData(null, false)]
     public void Background_services_are_recognized_by_name(string? path, bool expected)
